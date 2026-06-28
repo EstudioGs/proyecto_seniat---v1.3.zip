@@ -104,14 +104,14 @@ class TicketFormUsuario(forms.ModelForm):
 
 class TicketFormSoporteCrear(forms.ModelForm):
     usuario = forms.ModelChoiceField(
-        queryset=User.objects.all().order_by('first_name'),
+        queryset=User.objects.filter(is_active=True).order_by('first_name'),
         label="Funcionario Afectado",
         widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_usuario'})
     )
     area = forms.ModelChoiceField(
         queryset=Area.objects.all(),
         label="Coordinación",
-        widget=forms.Select(attrs={'class': 'form-select', 'id': 'id_area', 'disabled': True}) # ID correcto
+        widget=forms.HiddenInput(attrs={'id': 'id_area'}),
     )
     equipo = forms.ModelChoiceField(
         queryset=Equipo.objects.all(),
@@ -127,8 +127,25 @@ class TicketFormSoporteCrear(forms.ModelForm):
                 'class': 'form-control', 
                 'placeholder': 'Describa la falla reportada...'
             }),
-            'prioridad': forms.Select(attrs={'class': 'form-select'}),
+            'prioridad': forms.HiddenInput(),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['prioridad'].initial = self.initial.get('prioridad', '4_Sin_Clasificar')
+        self.fields['usuario'].queryset = User.objects.filter(is_active=True).order_by('first_name')
+        self.fields['usuario'].label_from_instance = lambda u: (
+            u.get_full_name().strip() or u.username
+        ) + f" ({u.username})"
+
+    def save(self, commit=True):
+        ticket = super().save(commit=False)
+        ticket.usuario = self.cleaned_data['usuario']
+        ticket.area = self.cleaned_data['area']
+        ticket.equipo = self.cleaned_data['equipo']
+        if commit:
+            ticket.save()
+        return ticket
 
 class TicketFormSoporte(forms.ModelForm):
     class Meta:

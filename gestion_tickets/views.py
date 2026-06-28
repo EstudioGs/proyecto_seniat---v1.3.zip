@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from datetime import timedelta
 from django.db.models import Count, Q
+from django.db.models.functions import TruncDate
 from django.http import JsonResponse, HttpResponse
 from django.contrib.auth.models import User
 from django.contrib import messages
@@ -39,8 +40,14 @@ def obtener_cargo_seguro(user):
 def obtener_area_usuario(request):
     try:
         u = User.objects.get(pk=request.GET.get('user_id'))
-        return JsonResponse({'area_id': u.perfilusuario.area.id if hasattr(u, 'perfilusuario') and u.perfilusuario.area else None})
-    except: return JsonResponse({'area_id': None})
+        perfil = getattr(u, 'perfilusuario', None)
+        area = perfil.area if perfil and perfil.area else None
+        return JsonResponse({
+            'area_id': area.id if area else None,
+            'area_nombre': area.nombre_area if area else '',
+        })
+    except Exception:
+        return JsonResponse({'area_id': None, 'area_nombre': ''})
 
 @login_required
 def obtener_equipos_area(request):
@@ -418,17 +425,18 @@ def crear_ticket(request):
                 if hasattr(request.user, 'perfilusuario'): 
                     t.area = request.user.perfilusuario.area
                 # Asignación correcta dentro del flujo
-                t.prioridad = 'Baja' 
+                t.prioridad = '3_Baja'
             t.save()
             messages.success(request, "✅ Reporte enviado exitosamente.")
             return redirect('lista_tickets')
+        messages.error(request, "❌ No se pudo enviar el reporte. Revise los campos marcados.")
     else:
         initial_data = {}
         if cargo == 'Funcionario':
             initial_data = {
                 'usuario': request.user.id,
                 'area': request.user.perfilusuario.area.id if hasattr(request.user, 'perfilusuario') else None,
-                'prioridad': 'Baja' # Se añade para que el HiddenInput tenga valor
+                'prioridad': '3_Baja'
             }
         form = f_class(initial=initial_data)
 
@@ -643,11 +651,74 @@ def dashboard_reportes(request):
 
     fa = Area.objects.annotate(
         total=Count('ticket', filter=Q(ticket__fecha_creacion__gte=inicio, ticket__fecha_creacion__lte=fin))
-    ).order_by('-total')[:5]
-    
+    ).filter(total__gt=0).order_by('-total')[:5]
+
     equipos_top = Equipo.objects.annotate(
         total=Count('ticket', filter=Q(ticket__fecha_creacion__gte=inicio, ticket__fecha_creacion__lte=fin))
-    ).order_by('-total')[:5]
+    ).filter(total__gt=0).order_by('-total')[:5]
+
+    tickets_periodo = Ticket.objects.filter(
+        fecha_creacion__gte=inicio,
+        fecha_creacion__lte=fin,
+    )
+
+    total_periodo = tickets_periodo.count()
+    abiertos = tickets_periodo.filter(estado='Abierto').count()
+    en_progreso = tickets_periodo.filter(estado='En Progreso').count()
+    cerrados = tickets_periodo.filter(estado='Cerrado').count()
+
+    estados_orden = ['Abierto', 'En Progreso', 'Cerrado']
+    estados_raw = dict(
+        tickets_periodo.values('estado').annotate(total=Count('id')).values_list('estado', 'total')
+    )
+    labels_estados = [e for e in estados_orden if estados_raw.get(e, 0) > 0]
+    data_estados = [estados_raw[e] for e in labels_estados]
+
+    prioridad_labels = {
+        '1_Alta': 'Alta',
+        '2_Media': 'Media',
+        '3_Baja': 'Baja',
+        '4_Sin_Clasificar': 'Sin Clasificar',
+    }
+    prioridad_orden = ['1_Alta', '2_Media', '3_Baja', '4_Sin_Clasificar']
+    prioridades_raw = dict(
+        tickets_periodo.values('prioridad').annotate(total=Count('id')).values_list('prioridad', 'total')
+    )
+    labels_prioridad = [prioridad_labels[p] for p in prioridad_orden if prioridades_raw.get(p, 0) > 0]
+    data_prioridad = [prioridades_raw[p] for p in prioridad_orden if prioridades_raw.get(p, 0) > 0]
+
+    tipos_equipo = Equipo.objects.annotate(
+        total=Count('ticket', filter=Q(ticket__fecha_creacion__gte=inicio, ticket__fecha_creacion__lte=fin))
+    ).filter(total__gt=0).order_by('-total')
+
+    tecnicos = User.objects.filter(
+        perfilusuario__cargo='Soporte',
+    ).annotate(
+        total=Count(
+            'tickets_asignados',
+            filter=Q(
+                tickets_asignados__fecha_creacion__gte=inicio,
+                tickets_asignados__fecha_creacion__lte=fin,
+            ),
+        )
+    ).filter(total__gt=0).order_by('-total')[:5]
+
+    tendencia_qs = (
+        tickets_periodo.annotate(dia=TruncDate('fecha_creacion'))
+        .values('dia')
+        .annotate(total=Count('id'))
+        .order_by('dia')
+    )
+    labels_tendencia = [t['dia'].strftime('%d/%m') for t in tendencia_qs]
+    data_tendencia = [t['total'] for t in tendencia_qs]
+
+    hay_datos_areas = fa.exists()
+    hay_datos_equipos = equipos_top.exists()
+    hay_datos_estados = bool(labels_estados)
+    hay_datos_prioridad = bool(labels_prioridad)
+    hay_datos_tipos = tipos_equipo.exists()
+    hay_datos_tecnicos = tecnicos.exists()
+    hay_datos_tendencia = bool(labels_tendencia)
 
     return render(request, 'soporte/dashboard.html', {
         'fallas_por_area': fa,
@@ -657,10 +728,33 @@ def dashboard_reportes(request):
         'hoy': fin,
         'fecha_desde_val': fecha_desde,
         'fecha_hasta_val': fecha_hasta,
+        'total_periodo': total_periodo,
+        'abiertos': abiertos,
+        'en_progreso': en_progreso,
+        'cerrados': cerrados,
+        'hay_datos_areas': hay_datos_areas,
+        'hay_datos_equipos': hay_datos_equipos,
+        'hay_datos_estados': hay_datos_estados,
+        'hay_datos_prioridad': hay_datos_prioridad,
+        'hay_datos_tipos': hay_datos_tipos,
+        'hay_datos_tecnicos': hay_datos_tecnicos,
+        'hay_datos_tendencia': hay_datos_tendencia,
         'labels_areas': json.dumps([a.nombre_area for a in fa]),
         'data_areas': json.dumps([a.total for a in fa]),
-        'labels_equipos': json.dumps([e.marca for e in equipos_top]),
+        'labels_equipos': json.dumps([f"{e.marca} ({e.numero_bien})" for e in equipos_top]),
         'data_equipos': json.dumps([e.total for e in equipos_top]),
+        'labels_estados': json.dumps(labels_estados),
+        'data_estados': json.dumps(data_estados),
+        'labels_prioridad': json.dumps(labels_prioridad),
+        'data_prioridad': json.dumps(data_prioridad),
+        'labels_tipos': json.dumps([t.tipo_equipo for t in tipos_equipo]),
+        'data_tipos': json.dumps([t.total for t in tipos_equipo]),
+        'labels_tecnicos': json.dumps([
+            (u.get_full_name().strip() or u.username) for u in tecnicos
+        ]),
+        'data_tecnicos': json.dumps([u.total for u in tecnicos]),
+        'labels_tendencia': json.dumps(labels_tendencia),
+        'data_tendencia': json.dumps(data_tendencia),
     })
 
 @login_required

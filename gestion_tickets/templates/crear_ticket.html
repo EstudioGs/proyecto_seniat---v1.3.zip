@@ -20,6 +20,19 @@
                     ℹ️ <strong>Nota:</strong> Su reporte será enviado directamente al equipo de Soporte Técnico.
                 </div>
 
+                {% if form.errors %}
+                <div class="alert alert-danger py-3 mb-4 border-0 shadow-sm">
+                    <strong>⚠️ No se pudo enviar el reporte.</strong>
+                    <ul class="mb-0 mt-2 small">
+                        {% for field, errors in form.errors.items %}
+                            {% for error in errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
                 <form method="post">
                     {% csrf_token %}
                     
@@ -37,12 +50,17 @@
                                     Coordinación:
                                     {% if form.area.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
                                 </label>
+                                <input type="text" id="area_display" class="form-control bg-light" readonly
+                                    value="{% if form.area.value %}{% for a in form.area.field.queryset %}{% if a.pk|stringformat:'s' == form.area.value|stringformat:'s' %}{{ a.nombre_area }}{% endif %}{% endfor %}{% endif %}"
+                                    placeholder="Seleccione un funcionario primero...">
                                 {{ form.area }}
                             </div>
+                            {% if form.prioridad %}{{ form.prioridad }}{% endif %}
                         {% else %}
                             <!-- Campos ocultos añadidos para mantener la lógica de envío -->
                             <input type="hidden" name="usuario" value="{{ user.id }}">
                             <input type="hidden" id="id_area" name="area" value="{{ user.perfilusuario.area.id }}">
+                            {{ form.prioridad }}
                             
                             <div class="col-md-6 mb-3">
                                 <label class="form-label fw-bold" style="color: var(--azul-seniat);">Funcionario:</label>
@@ -91,12 +109,18 @@
 
 <script>
     $(document).ready(function() {
-        $('#id_usuario').select2({ placeholder: "🔍 Seleccione un funcionario...", width: '100%' });
+        $('#id_usuario').select2({ placeholder: "🔍 Seleccione un usuario...", width: '100%' });
         $('#id_equipo').select2({ placeholder: "🔍 Buscar equipo...", width: '100%' });
 
-        // Solo inicializar Select2 de área si el elemento existe (para administradores)
+        // Solo inicializar Select2 de área si es un select visible
         if ($('#id_area').is('select')) {
             $('#id_area').select2({ placeholder: "Seleccione una coordinación...", width: '100%' });
+        }
+
+        function actualizarArea(areaId, areaNombre) {
+            $('#id_area').val(areaId || '');
+            $('#area_display').val(areaNombre || '');
+            cargarEquipos(areaId);
         }
 
         function cargarEquipos(areaId) {
@@ -131,13 +155,14 @@
                     data: { 'user_id': userId },
                     success: function(data) {
                         if (data.area_id) {
-                            if ($('#id_area').is('select')) {
-                                $('#id_area').val(data.area_id).trigger('change');
-                            }
-                            cargarEquipos(data.area_id);
+                            actualizarArea(data.area_id, data.area_nombre);
+                        } else {
+                            actualizarArea('', '');
                         }
                     }
                 });
+            } else {
+                actualizarArea('', '');
             }
         });
     });
