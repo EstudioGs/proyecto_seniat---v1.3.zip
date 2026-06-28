@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+            <div class="card-header text-dark p-4" style="background: linear-gradient(135deg, #ffc107 0%, #ffca2c 100%); border-bottom: none;">
+                <div class="d-flex align-items-center">
+                    <div class="bg-white text-warning rounded-circle d-flex align-items-center justify-content-center shadow-sm me-3" style="width: 50px; height: 50px;">
+                        <i class="bi bi-pencil-fill fs-4"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold">Editar Usuario</h4>
+                        <p class="mb-0 small opacity-75 fw-bold">@{{ usuario.username }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body p-4 p-md-5 bg-white">
+                <form method="post">
+                    {% csrf_token %} 
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small mb-1">Nombre</label>
+                            <input type="text" name="first_name" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ usuario.first_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-muted small mb-1">Apellido</label>
+                            <input type="text" name="last_name" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ usuario.last_name }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Correo Electrónico</label>
+                        <input type="email" name="email" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ usuario.email }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted small mb-1">Coordinación</label>
+                        <select name="area" class="form-select bg-light border-0" style="border-radius: 8px;">
+                            <option value="">-- Sin asignar --</option>
+                            {% for area in coordinaciones %}
+                                <option value="{{ area.id }}" {% if usuario.perfilusuario.area.id == area.id %}selected{% endif %}>
+                                    {{ area.nombre_area }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-muted small mb-1">Cargo / Rol en el Sistema</label>
+                        <select name="cargo" class="form-select bg-light border-0" style="border-radius: 8px;" required>
+                            
+                            <option value="Funcionario" {% if usuario.perfilusuario.cargo == 'Funcionario' %}selected{% endif %}>Funcionario General</option>
+                            
+                            {% if cargo_actual != 'Soporte' %}
+                                <option value="Soporte" {% if usuario.perfilusuario.cargo == 'Soporte' %}selected{% endif %}>Soporte Técnico</option>
+                                <option value="Supervisor" {% if usuario.perfilusuario.cargo == 'Supervisor' %}selected{% endif %}>Supervisor de Soporte</option>
+                                
+                                {% if cargo_actual == 'Administrador' or request.user.is_superuser %}
+                                    <option value="Administrador" {% if usuario.perfilusuario.cargo == 'Administrador' %}selected{% endif %}>Administrador del Sistema</option>
+                                {% endif %}
+                            {% endif %}
+
+                        </select>
+                    </div>
+                    
+                    <div class="d-grid gap-3 mt-5">
+                        <button type="submit" class="btn btn-warning btn-lg fw-bold shadow-sm" style="border-radius: 10px;">
+                            💾 Actualizar Datos
+                        </button>
+                        <a href="{% url 'listar_usuarios' %}" class="btn btn-light border fw-bold text-muted" style="border-radius: 10px;">
+                            Cancelar
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Buscamos los campos por su atributo 'name' para que no falle nunca, sin importar cómo se genere el HTML
+        const cargoSelect = document.querySelector('select[name="cargo"]'); 
+        const areaSelect = document.querySelector('select[name="area"]');
+
+        if (cargoSelect && areaSelect) {
+            
+        
+            function actualizarArea() {
+                const cargoValor = cargoSelect.value.toLowerCase();
+                const cargoTexto = cargoSelect.options[cargoSelect.selectedIndex].text.toLowerCase();
+                
+           
+                if (cargoValor.includes('soporte') || cargoValor.includes('supervisor') || cargoTexto.includes('soporte') || cargoTexto.includes('supervisor')) {
+                    
+                   
+                    for (let i = 0; i < areaSelect.options.length; i++) {
+                        if (areaSelect.options[i].text.toLowerCase().includes('administraci')) {
+                            areaSelect.selectedIndex = i; // Lo selecciona automáticamente
+                            
+                     
+                            areaSelect.style.pointerEvents = 'none';
+                            areaSelect.style.backgroundColor = '#e9ecef'; // Fondo gris típico de bloqueado
+                            areaSelect.style.opacity = '0.7';
+                            break;
+                        }
+                    }
+                } else {
+            
+                    areaSelect.style.pointerEvents = 'auto';
+                    areaSelect.style.backgroundColor = '';
+                    areaSelect.style.opacity = '1';
+                }
+            }
+
+
+            actualizarArea();
+
+         
+            cargoSelect.addEventListener('change', actualizarArea);
+        }
+    });
+</script>
+{% endblock %}

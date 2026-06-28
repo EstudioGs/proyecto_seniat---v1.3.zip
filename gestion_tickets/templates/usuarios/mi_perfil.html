@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-9 col-lg-8">
+            
+            <div class="d-flex align-items-center mb-4">
+                <div class="text-white rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="background-color: var(--azul-seniat); width: 85px; height: 85px; font-size: 2.5rem;">
+                    <b>{{ user.username|make_list|first|upper }}</b>
+                </div>
+                <div class="ms-4">
+                    <h2 class="fw-bold mb-0" style="color: var(--azul-seniat); letter-spacing: -0.5px;">Ajustes de Perfil</h2>
+                    <p class="text-muted mb-0 fs-5">Gestiona tu información y preferencias</p>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+                <div class="card-body p-4 p-md-5 bg-white">
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <h6 class="text-uppercase text-muted fw-bold small mb-4 pb-2 border-bottom">Información del Sistema</h6>
+                        
+                        <div class="row g-4 mb-5">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted mb-1">Nombre</label>
+                                <input type="text" name="first_name" class="form-control bg-light border-0" style="border-radius: 8px; padding: 0.6rem 1rem;" value="{{ user.first_name }}" placeholder="Ej: Juan" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-muted mb-1">Apellidos</label>
+                                <input type="text" name="last_name" class="form-control bg-light border-0" style="border-radius: 8px; padding: 0.6rem 1rem;" value="{{ user.last_name }}" placeholder="Ej: Pérez" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold text-muted mb-1">Correo Institucional (SENIAT)</label>
+                                <input type="email" name="email" class="form-control bg-light border-0" style="border-radius: 8px; padding: 0.6rem 1rem;" value="{{ user.email }}" placeholder="usuario@seniat.gob.ve" required>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center mt-5 pt-4 border-top gap-3">
+                            <a href="{% url 'inicio' %}" class="btn btn-light border fw-bold px-4" style="border-radius: 10px;">Volver al Inicio</a>
+                            
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'cambiar_mi_password' %}" class="btn btn-warning fw-bold shadow-sm" style="border-radius: 10px;">
+                                    <i class="bi bi-key-fill me-1"></i> Cambiar Contraseña
+                                </a>
+                                <button type="submit" class="btn btn-success px-4 fw-bold shadow-sm" style="border-radius: 10px;">
+                                    💾 Guardar Cambios
+                                </button>
+                            </div>
+                        </div>
+                        
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

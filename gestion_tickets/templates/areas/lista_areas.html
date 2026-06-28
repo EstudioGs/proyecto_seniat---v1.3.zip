@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold" style="color: var(--azul-seniat); letter-spacing: -0.5px;">🏢 Áreas</h2>
+    <a href="{% url 'crear_area' %}" class="btn btn-success shadow-sm rounded-pill px-4 fw-bold">
+        <i class="bi bi-plus-lg me-1"></i> Registrar Área
+    </a>
+</div> 
+
+<div class="card shadow-sm border-0 mb-4" style="background-color: #ffffff; border-radius: 12px;">
+    <div class="card-body p-4">
+        <form method="get" action="{% url 'lista_areas' %}" class="row g-3 align-items-end">
+            
+            <div class="col-md-9">
+                <label class="form-label small fw-bold text-muted mb-1">Buscar por Nombre de Área:</label>
+                <div class="input-group shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0 bg-light" value="{% if q and q != 'None' %}{{ q }}{% endif %}" placeholder="Ej: Recursos Humanos, Informática...">
+                </div>
+            </div>
+            
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn text-white w-100 fw-bold shadow-sm" style="background-color: var(--azul-seniat); border-radius: 8px;">Filtrar</button>
+                <a href="{% url 'lista_areas' %}" class="btn btn-light fw-bold border" style="border-radius: 8px;">Limpiar</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead style="background-color: #f4f6f8; color: #495057;">
+                    <tr>
+                        <th class="ps-4 py-3 border-0" style="width: 150px;">ID Área</th>
+                        <th class="py-3 border-0">Nombre de la Coordinación / Área</th>
+                        <th class="text-end pe-4 py-3 border-0" style="width: 250px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for area in areas %}
+                    <tr>
+                        <td class="ps-4 fw-bold" style="color: var(--azul-seniat);">#{{ area.id }}</td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ area.nombre_area }}</div>
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group gap-1">
+                                <a href="{% url 'editar_area' area.id %}" class="btn btn-sm btn-light border shadow-sm d-flex align-items-center fw-bold text-muted" style="border-radius: 6px;" title="Editar">✏️ Editar</a>
+                                {% if user.perfilusuario.cargo == 'Administrador' or user.is_superuser %}
+                                <a href="{% url 'eliminar_area' area.id %}" class="btn btn-sm btn-outline-danger shadow-sm d-flex align-items-center" style="border-radius: 6px;" title="Eliminar">🗑️</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="text-center py-5 text-muted">
+                            <div class="display-1 opacity-25 mb-3">🏢</div>
+                            <h5 class="fw-bold text-dark">No hay áreas</h5>
+                            <p>No se encontraron registros con esos filtros.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% include 'includes/paginacion.html' %}
+
+{% endblock %}
