@@ -3,25 +3,41 @@
 {% block content %}
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <style>
-    .select2-container .select2-selection--single { height: 38px; border: 1px solid #dee2e6; border-radius: 0.375rem; }
-    .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 36px; color: #212529; }
-    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 36px; }
+    .select2-container .select2-selection--single {
+        height: 42px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 40px;
+        color: #212529;
+        padding-left: 12px;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 40px;
+    }
+    .select2-container--default.select2-container--focus .select2-selection--single {
+        border-color: #0a58ca;
+        box-shadow: 0 0 0 0.2rem rgba(10, 88, 202, 0.15);
+    }
 </style>
 
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow border-0">
-            <div class="card-header text-white py-3" style="background-color: var(--azul-seniat);">
-                <h4 class="mb-0">🆕 Reportar Nueva Falla Técnica</h4>
+<div class="row justify-content-center mt-3">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-0" style="border-radius: 16px; overflow: hidden;">
+            <div class="card-header text-white p-4" style="background: linear-gradient(135deg, var(--azul-seniat) 0%, #0a58ca 100%); border-bottom: none;">
+                <h4 class="mb-1 fw-bold">🎫 Reportar Nueva Falla Técnica</h4>
+                <p class="mb-0 text-white-50 small">Complete los datos del incidente para enviarlo a Soporte Técnico.</p>
             </div>
-            <div class="card-body p-4 bg-white">
-                
-                <div class="alert alert-info py-2 mb-4 small border-0 shadow-sm" style="background-color: #e3f2fd; color: #084298;">
-                    ℹ️ <strong>Nota:</strong> Su reporte será enviado directamente al equipo de Soporte Técnico.
+
+            <div class="card-body p-4 p-md-5 bg-white">
+                <div class="alert alert-info py-2 mb-4 small border-0" style="background-color: #e3f2fd; color: #084298; border-radius: 10px;">
+                    ℹ️ Su reporte será enviado directamente al equipo de Soporte Técnico.
                 </div>
 
                 {% if form.errors %}
-                <div class="alert alert-danger py-3 mb-4 border-0 shadow-sm">
+                <div class="alert alert-danger py-3 mb-4 border-0 shadow-sm" style="border-radius: 10px;">
                     <strong>⚠️ No se pudo enviar el reporte.</strong>
                     <ul class="mb-0 mt-2 small">
                         {% for field, errors in form.errors.items %}
@@ -33,70 +49,82 @@
                 </div>
                 {% endif %}
 
-                <form method="post">
+                <form method="post" novalidate>
                     {% csrf_token %}
-                    
-                    <div class="row g-3">
-                        {% if cargo != 'Funcionario' %}
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">
-                                    Funcionario afectado:
-                                    {% if form.usuario.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
-                                </label>
-                                {{ form.usuario }}
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">
-                                    Coordinación:
-                                    {% if form.area.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
-                                </label>
-                                <input type="text" id="area_display" class="form-control bg-light" readonly
-                                    value="{% if form.area.value %}{% for a in form.area.field.queryset %}{% if a.pk|stringformat:'s' == form.area.value|stringformat:'s' %}{{ a.nombre_area }}{% endif %}{% endfor %}{% endif %}"
-                                    placeholder="Seleccione un funcionario primero...">
-                                {{ form.area }}
-                            </div>
-                            {% if form.prioridad %}{{ form.prioridad }}{% endif %}
-                        {% else %}
-                            <!-- Campos ocultos añadidos para mantener la lógica de envío -->
-                            <input type="hidden" name="usuario" value="{{ user.id }}">
-                            <input type="hidden" id="id_area" name="area" value="{{ user.perfilusuario.area.id }}">
-                            {{ form.prioridad }}
-                            
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">Funcionario:</label>
-                                <input type="text" class="form-control bg-light" value="{{ user.get_full_name }}" readonly>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label fw-bold" style="color: var(--azul-seniat);">Coordinación:</label>
-                                <input type="text" class="form-control bg-light" value="{{ user.perfilusuario.area.nombre_area }}" readonly>
-                            </div>
-                        {% endif %}
 
-                        <div class="col-12 mb-3">
-                            <label class="form-label fw-bold" style="color: var(--azul-seniat);">
-                                ¿Qué equipo presenta la falla?
-                                {% if form.equipo.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                    {% if cargo != 'Funcionario' %}
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">
+                                Funcionario afectado
+                                {% if form.usuario.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
                             </label>
-                            {{ form.equipo }}
-                            <div class="form-text text-muted">Puede buscar el equipo por su Marca o por su Número de Bien Nacional.</div>
+                            {{ form.usuario }}
+                            {% for error in form.usuario.errors %}
+                                <div class="text-danger small fw-bold mt-1">⚠️ {{ error }}</div>
+                            {% endfor %}
                         </div>
 
-                        <div class="col-12 mb-4">
-                            <label class="form-label fw-bold" style="color: var(--azul-seniat);">
-                                Descripción detallada del problema:
-                                {% if form.descripcion_incidente.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">
+                                Coordinación
+                                {% if form.area.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
                             </label>
-                            {{ form.descripcion_incidente }}
+                            <input type="text" id="area_display" class="form-control bg-light border-0" readonly
+                                style="border-radius: 8px;"
+                                value="{% if form.area.value %}{% for a in form.area.field.queryset %}{% if a.pk|stringformat:'s' == form.area.value|stringformat:'s' %}{{ a.nombre_area }}{% endif %}{% endfor %}{% endif %}"
+                                placeholder="Seleccione un funcionario primero...">
+                            {{ form.area }}
+                            {% for error in form.area.errors %}
+                                <div class="text-danger small fw-bold mt-1">⚠️ {{ error }}</div>
+                            {% endfor %}
                         </div>
+                        {% if form.prioridad %}{{ form.prioridad }}{% endif %}
+                    {% else %}
+                        <input type="hidden" name="usuario" value="{{ user.id }}">
+                        <input type="hidden" id="id_area" name="area" value="{{ user.perfilusuario.area.id }}">
+                        {{ form.prioridad }}
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">Funcionario</label>
+                            <input type="text" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ user.get_full_name }}" readonly>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">Coordinación</label>
+                            <input type="text" class="form-control bg-light border-0" style="border-radius: 8px;" value="{{ user.perfilusuario.area.nombre_area }}" readonly>
+                        </div>
+                    {% endif %}
+
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">
+                            ¿Qué equipo presenta la falla?
+                            {% if form.equipo.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                        </label>
+                        {{ form.equipo }}
+                        <div class="form-text text-muted small mt-1">Busque por marca o número de bien nacional.</div>
+                        {% for error in form.equipo.errors %}
+                            <div class="text-danger small fw-bold mt-1">⚠️ {{ error }}</div>
+                        {% endfor %}
                     </div>
 
-                    <div class="d-flex justify-content-between border-top pt-4 mt-2">
-                        <a href="{% url 'lista_tickets' %}" class="btn btn-outline-secondary px-4">
-                            <i class="bi bi-arrow-left"></i> Volver
-                        </a>
-                        <button type="submit" class="btn text-white btn-lg px-5 shadow-sm" style="background-color: var(--azul-seniat);">
-                            Enviar Reporte 
+                    <div class="mb-4">
+                        <label class="form-label fw-bold mb-1" style="color: var(--azul-seniat);">
+                            Descripción detallada del problema
+                            {% if form.descripcion_incidente.field.required %}<span class="text-danger fs-5 lh-1">*</span>{% endif %}
+                        </label>
+                        {{ form.descripcion_incidente }}
+                        {% for error in form.descripcion_incidente.errors %}
+                            <div class="text-danger small fw-bold mt-1">⚠️ {{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-grid gap-3 mt-5">
+                        <button type="submit" class="btn text-white btn-lg shadow-sm fw-bold" style="background-color: var(--azul-seniat); border-radius: 10px;">
+                            📤 Enviar Reporte
                         </button>
+                        <a href="{% url 'lista_tickets' %}" class="btn btn-light border fw-bold text-muted" style="border-radius: 10px;">
+                            Cancelar y volver
+                        </a>
                     </div>
                 </form>
             </div>
@@ -106,13 +134,21 @@
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
 <script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('textarea').forEach(function(el) {
+            el.classList.add('form-control', 'bg-light', 'border-0');
+            el.style.borderRadius = '8px';
+        });
+        document.querySelectorAll('#area_display').forEach(function(el) {
+            el.classList.add('form-control', 'bg-light');
+        });
+    });
+
     $(document).ready(function() {
         $('#id_usuario').select2({ placeholder: "🔍 Seleccione un usuario...", width: '100%' });
         $('#id_equipo').select2({ placeholder: "🔍 Buscar equipo...", width: '100%' });
 
-        // Solo inicializar Select2 de área si es un select visible
         if ($('#id_area').is('select')) {
             $('#id_area').select2({ placeholder: "Seleccione una coordinación...", width: '100%' });
         }

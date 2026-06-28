@@ -115,16 +115,18 @@ def crear_usuario(request):
         form = RegistroUsuarioForm(request.POST)
         if form.is_valid(): 
             usuario_nuevo = form.save()
-            
-         
-            if hasattr(usuario_nuevo, 'perfilusuario'):
-                perfil = usuario_nuevo.perfilusuario
-                if perfil.cargo in ['Soporte', 'Supervisor']:
-                    area_admin = Area.objects.filter(nombre_area__icontains='Administraci').first()
-                    if area_admin:
-                        perfil.area = area_admin
-                        perfil.save()
-                        
+            perfil, _ = PerfilUsuario.objects.get_or_create(usuario=usuario_nuevo)
+            perfil.cargo = form.cleaned_data.get('cargo', 'Funcionario')
+            perfil.area = form.cleaned_data.get('area')
+            perfil.debe_cambiar_clave = True
+            perfil.save()
+
+            if perfil.cargo in ['Soporte', 'Supervisor']:
+                area_admin = Area.objects.filter(nombre_area__icontains='Administraci').first()
+                if area_admin:
+                    perfil.area = area_admin
+                    perfil.save(update_fields=['area'])
+
             messages.success(request, "✅ Usuario creado.")
             return redirect('listar_usuarios')
     else: 
@@ -204,6 +206,9 @@ def cambiar_password_administrador(request, user_id):
         form = SetPasswordForm(u, request.POST)
         if form.is_valid(): 
             form.save()
+            perfil, _ = PerfilUsuario.objects.get_or_create(usuario=u)
+            perfil.debe_cambiar_clave = True
+            perfil.save(update_fields=['debe_cambiar_clave'])
             messages.success(request, "🔑 Contraseña del usuario actualizada exitosamente.")
             return redirect('listar_usuarios')
     else: 
@@ -331,8 +336,16 @@ class CambiarClaveObligatorioView(PasswordChangeView):
     success_url = reverse_lazy('inicio')
 
     def form_valid(self, form):
-        messages.success(self.request, "🔒 ¡Tu contraseña ha sido actualizada! Ya puedes navegar de forma segura.")
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        perfil = getattr(self.request.user, 'perfilusuario', None)
+        if perfil:
+            perfil.debe_cambiar_clave = False
+            perfil.save(update_fields=['debe_cambiar_clave'])
+        messages.success(
+            self.request,
+            "🔒 Contraseña actualizada. Ya puede usar el sistema con normalidad.",
+        )
+        return response
 
 # --- GESTIÓN DE TICKETS ---
 @login_required

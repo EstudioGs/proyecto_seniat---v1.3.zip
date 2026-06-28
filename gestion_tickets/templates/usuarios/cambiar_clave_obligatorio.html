@@ -4,22 +4,46 @@
 <div class="container mt-5">
     <div class="row justify-content-center">
         <div class="col-md-6">
-            <div class="card shadow">
-                <div class="card-header bg-danger text-white">
-                    <h5 class="mb-0">🔒 Primer Inicio de Sesión Obligatorio</h5>
+            <div class="card shadow border-0" style="border-radius: 16px;">
+                <div class="card-header text-white py-3" style="background-color: var(--azul-seniat); border-radius: 16px 16px 0 0;">
+                    <h5 class="mb-0 fw-bold">🔒 Cambio de contraseña obligatorio</h5>
                 </div>
-                <div class="card-body">
-                    <p class="text-muted small">
-                        Por razones de seguridad institucional, es obligatorio cambiar la clave asignada por defecto antes de poder navegar en el sistema.
+                <div class="card-body p-4">
+                    <p class="text-muted small mb-4">
+                        Por seguridad, debe actualizar su contraseña antes de continuar. Una vez guardada, será redirigido al panel de inicio.
                     </p>
+
+                    {% if form.errors %}
+                    <div class="alert alert-danger py-2 small">
+                        Revise los errores indicados en el formulario.
+                    </div>
+                    {% endif %}
+
                     <form method="POST">
                         {% csrf_token %}
-                        {{ form.as_p }}
-                        <button type="submit" class="btn btn-success w-100 mt-3">Actualizar Contraseña y Continuar</button>
+                        {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-muted">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.errors %}
+                            <div class="text-danger small mt-1">{{ field.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn text-white w-100 mt-2 fw-bold shadow-sm" style="background-color: var(--azul-seniat); border-radius: 10px;">
+                            Actualizar contraseña y continuar
+                        </button>
                     </form>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    document.querySelectorAll('input[type="password"]').forEach(function(input) {
+        input.classList.add('form-control', 'bg-light', 'border-0');
+        input.style.borderRadius = '8px';
+    });
+</script>
 {% endblock %}
